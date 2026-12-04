@@ -1,58 +1,114 @@
 # Laravel Rust AI Document Processing
 
-An early framework exploration inspired by the [December 1, 2026 Laravel Rust beta announcement](https://laravel.com/blog/introducing-laravel-for-rust).
+A document intelligence engineering prototype exploring the official Laravel Rust framework through a practical invoice validation use case.
 
-> Initial prototype: deterministic invoice fixtures, not a completed AI platform. Compilation is subject to CI verification.
+[![Rust CI](https://github.com/HardikPaghdar/laravel-rust-ai-document-processing/actions/workflows/ci.yml/badge.svg)](https://github.com/HardikPaghdar/laravel-rust-ai-document-processing/actions/workflows/ci.yml)
 
-![CI](https://github.com/HardikPaghdar/laravel-rust-ai-document-processing/actions/workflows/ci.yml/badge.svg)
+**Status:** Build, unit tests and runtime API smoke tests passed on December 4, 2026 ([verified CI run](https://github.com/HardikPaghdar/laravel-rust-ai-document-processing/actions/runs/47305046482)). Extraction is deterministic, not LLM-powered. No API key or paid AI service is required.
 
-## Dashboard concept
+## Why Laravel Rust?
 
-![Illustrative preview](docs/screenshots/dashboard-preview.svg)
+Inspired by the [Laravel Rust beta announcement](https://laravel.com/blog/introducing-laravel-for-rust), this project explores the framework's API routing and Rust-based structured data processing. It is a technical prototype, not a production deployment or performance comparison.
 
-This is a design concept, not a running browser dashboard.
+## Business use case
 
-## Business case
-
-Finance teams need to extract invoice fields and identify missing evidence before accounting review. See [case study](docs/case-study.md).
-
-## Implemented scope
-
-- Official Laravel Rust dependency and API routing.
-- Synthetic labeled invoice extraction and missing-field checks.
-- Integer amounts in cents.
-- Human-review-required status (not an approval engine).
-- Unit tests and CI build.
-
-## Architecture
-
-![Current architecture](docs/architecture.svg)
-
-```mermaid
-flowchart LR
- A[Invoice fixture] --> B[Rust extraction]
- B --> C[Field validation]
- C --> D[Laravel JSON API]
-```
+Finance teams need to extract invoice identifiers, vendor names and amounts, identify missing fields and prepare records for human review. The demo uses synthetic invoices; no real customer data or accounting integration is involved. See the [case study](docs/case-study.md).
 
 ## Quick start
 
-Requires Rust 1.99 or later and a compatible Laravel Rust 0.2 release, following the upstream skeleton's dependency declaration.
+Prerequisites: Git, Rust 1.99 or later, Cargo, and curl. The project declares Laravel Rust 0.2; beta dependencies may change.
 
 ```bash
-cargo test
-cargo run -- serve
+git clone https://github.com/HardikPaghdar/laravel-rust-ai-document-processing.git
+cd laravel-rust-ai-document-processing
+cargo +stable test
+cargo +stable build
 ```
 
-Try /api/version, /api/documents and /up on the configured server address. Consult the [official framework skeleton](https://github.com/laravel/rust) for environment configuration.
+Start the local server using the same configuration as the passing CI smoke test (macOS/Linux shell):
 
-## Roadmap
+```bash
+APP_ENV=local APP_DEBUG=true \
+APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+APP_HOST=127.0.0.1 APP_PORT=8000 \
+cargo +stable run -- serve
+```
 
-PDF uploads, OCR, live LLM structured extraction, durable Laravel queues, retries, persistent review workflow, browser dashboard, Docker and reproducible benchmarks are planned, not implemented.
+The example key is public and for local testing only. Never use it in production or expose this unauthenticated demo publicly.
 
-No production-readiness or speed claims are made. The beta dependency may change.
+In a second terminal:
 
-## Related work
+```bash
+curl -fsS http://127.0.0.1:8000/api/version
+curl -fsS http://127.0.0.1:8000/api/documents
+```
+
+## API reference
+
+| Method | Endpoint | Purpose | Validation |
+|---|---|---|---|
+| GET | /api/version | Framework version | Runtime tested |
+| GET | /api/documents | Two extracted invoice fixtures | Runtime tested |
+| GET | /up | Configured health route | Not independently smoke-tested |
+
+Example record from the complete invoice fixture:
+
+```json
+{
+  "invoice": "INV-001",
+  "vendor": "Example Office Supplies",
+  "total_cents": 12500,
+  "missing": [],
+  "status": "human_review_required",
+  "mode": "deterministic_fixture"
+}
+```
+
+The second fixture has a missing total, reported as null with "total" in the missing array. Amounts are integer cents. All records require human review; no approval or payment action is performed.
+
+## Dashboard
+
+![Illustrative dashboard concept](docs/screenshots/dashboard-preview.svg)
+
+The image is an illustrative design, not a captured application screenshot. A browser UI is included at [public/index.html](public/index.html) and fetches the same-origin /api/documents endpoint. Its serving route and browser behavior have not yet been validated; use the verified curl examples above to reproduce the demo.
+
+## Architecture
+
+![Architecture](docs/architecture.svg)
+
+```mermaid
+flowchart LR
+ A[Synthetic invoice text] --> B[Rust field extraction]
+ B --> C[Missing-field validation]
+ C --> D[Laravel Rust JSON API]
+ D -. Browser integration not verified .-> E[HTML dashboard]
+```
+
+## Project structure
+
+```text
+src/main.rs                 Laravel application and API routes
+src/extraction.rs           Deterministic parser and unit tests
+examples/invoice.txt        Synthetic invoice fixture
+public/index.html           Experimental browser UI
+docs/case-study.md          Business scenario and proposed metrics
+docs/architecture.svg       Architecture diagram
+docs/screenshots/           Illustrative dashboard concept
+.github/workflows/ci.yml    Build, tests and HTTP smoke checks
+```
+
+## Testing and verification
+
+CI installs stable Rust, runs cargo test and cargo build, starts the server, checks both API endpoints and asserts the complete invoice amount and missing-total detection. See [workflow source](.github/workflows/ci.yml) and [passing runtime run](https://github.com/HardikPaghdar/laravel-rust-ai-document-processing/actions/runs/47305046482).
+
+## Limitations and roadmap
+
+Implemented: fixed synthetic fixtures, rule-based extraction, validation, JSON API and automated runtime checks.
+
+Planned: arbitrary document uploads, PDF/OCR, live LLM extraction, durable queues and retries, persistent review workflow, verified browser dashboard, authentication, Docker and reproducible benchmarks. No measured performance or client outcome claims are made.
+
+## Related projects
 
 - [AI Document Intelligence](https://github.com/HardikPaghdar/ai-document-intelligence-extraction)
 - [AI Invoice Processing](https://github.com/HardikPaghdar/ai-invoice-processing-automation)
+- [AI Engineering Portfolio](https://github.com/HardikPaghdar/hardik-ai-portfolio)
