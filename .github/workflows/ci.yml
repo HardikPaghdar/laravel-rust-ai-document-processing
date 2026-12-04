@@ -1,0 +1,10 @@
+name: Rust CI
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable
+      - run: cargo +stable test
+      - run: cargo +stable build
