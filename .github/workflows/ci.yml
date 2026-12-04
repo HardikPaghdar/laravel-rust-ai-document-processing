@@ -8,3 +8,14 @@ jobs:
       - run: rustup toolchain install stable
       - run: cargo +stable test
       - run: cargo +stable build
+      - name: Smoke test running Laravel API
+        run: |
+          APP_ENV=local APP_DEBUG=true APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_HOST=127.0.0.1 APP_PORT=8000 cargo +stable run -- serve > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat server.log' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/documents > response.json; then break; fi
+            sleep 1
+          done
+          python -c 'import json; d=json.load(open("response.json")); assert len(d)==2; assert d[0]["total_cents"]==12500; assert "total" in d[1]["missing"]'
+          curl -fsS http://127.0.0.1:8000/api/version
